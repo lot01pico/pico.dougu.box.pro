@@ -34,14 +34,33 @@ small,#msg{color:var(--sub)}
 section[data-name="世界時計"]{position:relative;overflow:hidden}
 #wsvg{position:absolute;left:50%;top:50%;width:min(92%,460px);height:auto;transform:translate(-50%,-50%);color:var(--acc);stroke:currentColor;fill:currentColor;opacity:.17;pointer-events:none}
 #clocks{position:relative}
+.mm{min-height:18vh}.ml{display:block;font-weight:700;margin-top:10px}
+.pico{border-top:1px solid var(--line);margin-top:14px;padding-top:6px}.pico h2{font-size:1.05rem;margin:6px 0}
+#pInfo{font-size:.92rem;line-height:1.7}#pInfo div{border-top:1px dashed var(--line);padding:4px 0}#pMsg{color:var(--sub);min-height:1.6em;margin:4px 0}.pico input{width:100%}.pico .row>input{flex:1 1 12em}.pico button:disabled{opacity:.5;cursor:wait}
 </style></head><body><main>
 <h1>どうぐ箱</h1>
 <nav id="nav"></nav>
 <p id="msg" role="status"></p>
 
 <section data-name="メモ帳">
-<textarea id="memo" aria-label="メモ" placeholder="ここに書くと自動で保存されます"></textarea>
-<div class="row"><span id="count"></span><button id="mCopy">コピー</button><button id="mSave" class="go">txtで保存</button></div>
+<label class="ml" for="memo">メモ1</label>
+<textarea id="memo" class="mm" placeholder="ここに書くと、この端末のブラウザに自動で保存されます"></textarea>
+<div class="row"><span id="memoCount"></span><button id="memoCopy">コピー</button><button id="memoSave">txtで保存</button><button id="memoPS" class="pb">Pico Wへ保存</button><button id="memoPL" class="pb">Pico Wから読込</button></div>
+<label class="ml" for="memo2">メモ2</label>
+<textarea id="memo2" class="mm" placeholder="ここに書くと、この端末のブラウザに自動で保存されます"></textarea>
+<div class="row"><span id="memo2Count"></span><button id="memo2Copy">コピー</button><button id="memo2Save">txtで保存</button><button id="memo2PS" class="pb">Pico Wへ保存</button><button id="memo2PL" class="pb">Pico Wから読込</button></div>
+<label class="ml" for="memo3">メモ3</label>
+<textarea id="memo3" class="mm" placeholder="ここに書くと、この端末のブラウザに自動で保存されます"></textarea>
+<div class="row"><span id="memo3Count"></span><button id="memo3Copy">コピー</button><button id="memo3Save">txtで保存</button><button id="memo3PS" class="pb">Pico Wへ保存</button><button id="memo3PL" class="pb">Pico Wから読込</button></div>
+<div class="pico">
+<h2>Pico W に暗号化して保存</h2>
+<div class="row"><input id="pUrl" placeholder="Pico Wのアドレス 例: https://192.168.1.50:8443" aria-label="Pico Wのアドレス" inputmode="url" autocomplete="off" spellcheck="false"></div>
+<div class="row"><input id="pPw" type="password" placeholder="パスワード" aria-label="パスワード" autocomplete="current-password"></div>
+<div class="row"><button id="pSave" class="go pb">3つまとめて保存</button><button id="pLoad" class="pb">3つまとめて読込</button><button id="pInfoBtn">容量を確認</button></div>
+<p id="pMsg" role="status"></p>
+<div id="pInfo" aria-live="polite"></div>
+<small>各メモのボタンで個別に、または下のボタンでまとめて保存できます。メモはひとつずつ、この端末の中で暗号化(AES-256-GCM)してから送ります。パスワードはPico Wに送らず、暗号文だけが保存されます。パスワードを5回続けて間違えると30秒〜最大1時間ロックされます(Pico WのUSBを抜き差しで解除)。パスワードを忘れると復元できません。</small>
+</div>
 </section>
 
 <section data-name="ファイル作成">
@@ -110,11 +129,159 @@ const show=i=>{secs.forEach((s,j)=>{s.hidden=i!==j;$('nav').children[j].setAttri
 secs.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.dataset.name;b.onclick=()=>show(i);$('nav').append(b)});
 show(0);
 
-const count=()=>$('count').textContent=[...$('memo').value.replace(/\n/g,'')].length+'文字';
-$('memo').value=load('memo');count();
-$('memo').oninput=()=>{store('memo',$('memo').value);count()};
-$('mCopy').onclick=()=>copy($('memo').value);
-$('mSave').onclick=()=>save('memo.txt',$('memo').value);
+let MAXB=40000;
+const MK=['memo','memo2','memo3'], ITER=200000, UPD=[];
+const u8len=t=>new TextEncoder().encode(t).length;
+/* 暗号化後の大きさを事前に計算する(中身は {"m":本文,"t":日時} をAES-GCM+base64した形) */
+const blobEst=t=>68+4*Math.ceil((39+u8len(JSON.stringify(t).slice(1,-1))+16)/3);
+const charsLeft=t=>{const n=[...t].length,avg=n?u8len(t)/n:3;return Math.floor(Math.max(0,MAXB-blobEst(t))*0.75/avg)};
+MK.forEach((k,i)=>{
+  const t=$(k), c=$(k+'Count');
+  const upd=()=>{
+    const n=[...t.value.replace(/\n/g,'')].length;
+    c.textContent=blobEst(t.value)>MAXB?n+'文字 / 上限超過(Picoに保存できません)':n+'文字 / Pico保存はあと約'+charsLeft(t.value).toLocaleString('ja-JP')+'文字';
+  };
+  UPD.push(upd);
+  t.value=load(k);upd();
+  t.oninput=()=>{store(k,t.value);upd()};
+  $(k+'Copy').onclick=()=>copy(t.value);
+  $(k+'Save').onclick=()=>save('memo'+(i+1)+'.txt',t.value);
+});
+
+/* ---- Pico W 連携: 端末内で暗号化 → 暗号文だけを送る ---- */
+$('pUrl').value=load('picoUrl');
+const enc=new TextEncoder(), dec=new TextDecoder();
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=u=>[...new Uint8Array(u)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const pbk=async(pw,salt)=>crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},
+  await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']),256);
+const base=()=>$('pUrl').value.trim().replace(/\/+$/,'');
+const getJson=async p=>{const r=await fetch(base()+p,{cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);return r.json()};
+
+async function seal(pw,text){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await crypto.subtle.importKey('raw',await pbk(pw,salt),'AES-GCM',false,['encrypt']);
+  const plain=enc.encode(JSON.stringify({m:text,t:new Date().toISOString()}));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);
+  return JSON.stringify({v:1,s:b64(salt),i:b64(iv),c:b64(ct)});
+}
+async function unseal(pw,text){
+  const o=JSON.parse(text);
+  const key=await crypto.subtle.importKey('raw',await pbk(pw,unb64(o.s)),'AES-GCM',false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.i)},key,unb64(o.c));
+  return JSON.parse(dec.decode(plain));
+}
+/* 使い捨ての合言葉(nonce)つきでHMAC署名して送る。パスワードも署名鍵もネットには流れない */
+async function authed(method,path,body,authBits){
+  const n=(await getJson('/nonce')).n;
+  const bh=method==='PUT'?hex(await crypto.subtle.digest('SHA-256',enc.encode(body))):'';
+  const k=await crypto.subtle.importKey('raw',authBits,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const mac=hex(await crypto.subtle.sign('HMAC',k,enc.encode(n+'\n'+method+'\n'+path+'\n'+bh)));
+  const headers={'X-Nonce':n,'X-Mac':mac};
+  if(body)headers['Content-Type']='text/plain';
+  return fetch(base()+path,{method,headers,body,cache:'no-store'});
+}
+const NAME=['メモ1','メモ2','メモ3'];
+const fmtB=n=>n>=1048576?(n/1048576).toFixed(2)+'MB':Math.round(n/1024)+'KB';
+const freeChars=free=>Math.max(0,Math.floor((free-141)*0.75/3));   // 日本語(1文字3バイト)換算
+async function picoInfo(){
+  const i=await getJson('/info');
+  MAXB=i.max;UPD.forEach(f=>f());
+  const rows=[];
+  const dev=(name,d,note)=>{
+    if(!d)return rows.push(name+': 情報なし');
+    if(d.err)return rows.push(name+': 応答がありません(配線・電源・書き込みを確認してください)');
+    const free=d.t-d.u;
+    rows.push(name+': 空き '+fmtB(free)+' / 全体 '+fmtB(d.t)+'(日本語で約'+freeChars(free).toLocaleString('ja-JP')+'文字ぶん)'+(note||''));
+  };
+  if(i.mode==='uart'){dev('保存用Pico(メモの保存先)',i.s);dev('Pico W(認証情報だけ使用)',i.w)}
+  else{dev('Pico W(メモの保存先)',i.w);rows.push('保存用の2台目Pico: 使っていません')}
+  rows.push('1つのメモの上限: 日本語で約'+Math.floor((MAXB-141)*0.75/3).toLocaleString('ja-JP')+'文字 / 英数字で約'+Math.floor((MAXB-141)*0.75).toLocaleString('ja-JP')+'文字(暗号化後 '+MAXB.toLocaleString('ja-JP')+'バイトまで)');
+  rows.push('空きは目安です。上書き保存の間は、古いデータと新しいデータの両方の場所が一時的に要ります。');
+  const box=$('pInfo');box.textContent='';
+  rows.forEach(r=>{const d=document.createElement('div');d.textContent=r;box.append(d)});
+}
+const connErr=e=>e instanceof TypeError
+  ?'Pico Wに接続できません。電源・Wi-Fi・アドレスを確認してください。HTTPSのページからHTTPには接続できないため、Pico W側のHTTPS設定も確認してください。'
+  :'失敗しました: '+e.message;
+const pm=t=>{msg(t);$('pMsg').textContent=t};
+const fmtW=sec=>sec>=60?Math.ceil(sec/60)+'分':sec+'秒';
+const authFail=async r=>{   // 401(違う)・429(ロック中)の説明文
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===429)return 'パスワードを続けて間違えたため、ロック中です。あと'+fmtW(j.wait||0)+'待ってください。(Pico WのUSBを抜き差しすると解除できます)';
+  if(j.wait)return 'パスワードが違います。続けて間違えたため、'+fmtW(j.wait)+'ロックしました。';
+  return 'パスワードが違います。'+(j.left?'あと'+j.left+'回間違えると一時ロックされます。':'');
+};
+async function picoRun(job){
+  const pw=$('pPw').value;
+  if(!window.crypto||!crypto.subtle)return pm('このページはHTTPSで開いてください(暗号化機能が使えません)。');
+  if(!/^https?:\/\/.+/.test(base()))return pm('Pico Wのアドレスを https://192.168.x.x のように入力してください。');
+  if(!pw)return pm('パスワードを入力してください。');
+  store('picoUrl',base());
+  const bs=[...document.querySelectorAll('.pb')];bs.forEach(b=>b.disabled=true);
+  try{
+    pm('Pico Wに接続中…');
+    await job(pw);
+    try{await picoInfo()}catch(e){}
+  }catch(e){
+    console.error(e);
+    pm(connErr(e));
+  }finally{bs.forEach(b=>b.disabled=false)}
+}
+async function picoSaveSlots(pw,idx){
+  let st=await getJson('/status');
+  if(!st.reg){
+    if(pw.length<8)return pm('初回登録のパスワードは8文字以上にしてください。');
+    if(!confirm('このPico Wにはまだパスワードが登録されていません。\n今入力したパスワードで登録しますか?'))return pm('やめました。');
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const r=await fetch(base()+'/setup',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({salt:b64(salt),key:hex(await pbk(pw,salt))})});
+    if(!r.ok)throw new Error('登録できませんでした('+r.status+')');
+    st={reg:true,salt:b64(salt)};
+  }
+  const auth=await pbk(pw,unb64(st.salt)), res=[];
+  for(const i of idx){
+    const blob=await seal(pw,$(MK[i]).value);
+    if(blob.length>MAXB){res.push(NAME[i]+': 大きすぎます('+blob.length+'バイト、上限'+MAXB+')');continue}
+    const r=await authed('PUT','/data/'+(i+1),blob,auth);
+    if(r.status===401||r.status===429)return pm(await authFail(r));
+    res.push(NAME[i]+(r.ok?': 保存しました':': 失敗('+r.status+')'));
+  }
+  pm(res.join(' / ')+'  ('+new Date().toLocaleTimeString('ja-JP')+')');
+}
+async function picoLoadSlots(pw,idx){
+  const st=await getJson('/status');
+  if(!st.reg)return pm('このPico Wにはまだ何も保存されていません。');
+  const auth=await pbk(pw,unb64(st.salt)), got=[];
+  for(const i of idx){
+    const r=await authed('GET','/data/'+(i+1),'',auth);
+    if(r.status===401||r.status===429)return pm(await authFail(r));
+    if(r.status===404){got.push([i,null]);continue}
+    if(!r.ok)throw new Error('読み込めませんでした('+r.status+')');
+    try{got.push([i,await unseal(pw,await r.text())])}catch(e){got.push([i,'bad'])}
+  }
+  const ov=got.filter(([i,d])=>d&&d!=='bad'&&$(MK[i]).value&&$(MK[i]).value!==d.m).map(([i])=>NAME[i]);
+  if(ov.length&&!confirm(ov.join('・')+' の今の内容を、Pico Wの内容で置き換えますか?'))return pm('やめました。');
+  const res=[];
+  for(const [i,d] of got){
+    if(d==='bad')res.push(NAME[i]+': 復号できません(パスワード違い?)');
+    else if(!d)res.push(NAME[i]+': 未保存');
+    else{$(MK[i]).value=d.m;$(MK[i]).dispatchEvent(new Event('input'));res.push(NAME[i]+': 読み込みました(保存 '+new Date(d.t).toLocaleString('ja-JP')+')')}
+  }
+  pm(res.join(' / '));
+}
+MK.forEach((k,i)=>{
+  $(k+'PS').onclick=()=>picoRun(pw=>picoSaveSlots(pw,[i]));
+  $(k+'PL').onclick=()=>picoRun(pw=>picoLoadSlots(pw,[i]));
+});
+$('pInfoBtn').onclick=async()=>{
+  if(!/^https?:\/\/.+/.test(base()))return pm('Pico Wのアドレスを https://192.168.x.x のように入力してください。');
+  store('picoUrl',base());$('pInfoBtn').disabled=true;pm('Pico Wに確認中…');
+  try{await picoInfo();pm('容量を確認しました。')}catch(e){console.error(e);pm(connErr(e))}
+  finally{$('pInfoBtn').disabled=false}
+};
+$('pSave').onclick=()=>picoRun(pw=>picoSaveSlots(pw,[0,1,2]));
+$('pLoad').onclick=()=>picoRun(pw=>picoLoadSlots(pw,[0,1,2]));
 
 const T={txt:'',html:'<!doctype html>\n<html lang="ja">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>タイトル</title>\n</head>\n<body>\n  <h1>こんにちは</h1>\n</body>\n</html>\n',css:'* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  font-family: sans-serif;\n  line-height: 1.6;\n}\n',js:"document.addEventListener('DOMContentLoaded', () => {\n  console.log('こんにちは');\n});\n"};
 Object.assign(T,{
