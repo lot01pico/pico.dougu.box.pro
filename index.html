@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>どうぐ箱</title>
+<meta name="claude:search" content="メモ帳、ファイル作成（C・C++・Arduino・Python対応）、単位変換、パスワード作成、世界時計、QRコード作成、カラーコード変換をまとめた日本語の便利ツール集です。上のタブで道具を切り替えて使います。">
+<style>
+:root{--bg:#e8eef0;--card:#fff;--ink:#17262b;--sub:#56696f;--line:#c3d0d4;--acc:#0b6e69;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10191c;--card:#19262a;--ink:#e4eef0;--sub:#94a9af;--line:#33474d;--acc:#5ecbc2;--on:#08201e;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10191c;--card:#19262a;--ink:#e4eef0;--sub:#94a9af;--line:#33474d;--acc:#5ecbc2;--on:#08201e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:4px 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;max-width:100%}
+button{cursor:pointer}
+.go,nav button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:10px}
+textarea,.wide{width:100%}
+textarea{min-height:45vh;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row>input{flex:1;min-width:0}
+.big{font-size:1.5rem;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.clock{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0;gap:8px}
+small,#msg{color:var(--sub)}
+.row>input[type=color],#cp{flex:none;width:56px;height:40px;padding:2px}
+#qf{display:grid;gap:8px}#qf label{display:grid;gap:4px}#qf textarea{min-height:6em}
+#qv svg{display:block;width:100%;max-width:320px;height:auto;border:1px solid var(--line);margin:8px 0}
+.sl{display:flex;gap:8px;align-items:center}.sl input{flex:1;padding:0}.sl span{width:1.2em}.sl output{width:3em;text-align:right}
+#cs{height:120px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;font-size:1.4rem;font-weight:700;margin-bottom:8px}
+.pal{display:flex;flex-wrap:wrap;gap:6px}.pal button{width:84px;height:48px;padding:0;font:.75rem monospace}
+#cv code{overflow-wrap:anywhere}
+#qv.zoom svg{max-width:min(100%,640px)}
+section[data-name="世界時計"]{position:relative;overflow:hidden}
+#wsvg{position:absolute;left:50%;top:50%;width:min(92%,460px);height:auto;transform:translate(-50%,-50%);color:var(--acc);stroke:currentColor;fill:currentColor;opacity:.17;pointer-events:none}
+#clocks{position:relative}
+.mm{min-height:18vh}.ml{display:block;font-weight:700;margin-top:10px}
+.pico{border-top:1px solid var(--line);margin-top:14px;padding-top:6px}.pico h2{font-size:1.05rem;margin:6px 0}
+#pInfo{font-size:.92rem;line-height:1.7}#pInfo div{border-top:1px dashed var(--line);padding:4px 0}#pMsg{color:var(--sub);min-height:1.6em;margin:4px 0}.pico input{width:100%}.pico .row>input{flex:1 1 12em}.pico button:disabled{opacity:.5;cursor:wait}
+</style></head><body><main>
+<h1>どうぐ箱</h1>
+<nav id="nav"></nav>
+<p id="msg" role="status"></p>
+
+<section data-name="メモ帳">
+<label class="ml" for="memo">メモ1</label>
+<textarea id="memo" class="mm" placeholder="ここに書くと、この端末のブラウザに自動で保存されます"></textarea>
+<div class="row"><span id="memoCount"></span><button id="memoCopy">コピー</button><button id="memoSave">txtで保存</button><button id="memoPS" class="pb">Pico Wへ保存</button><button id="memoPL" class="pb">Pico Wから読込</button></div>
+<label class="ml" for="memo2">メモ2</label>
+<textarea id="memo2" class="mm" placeholder="ここに書くと、この端末のブラウザに自動で保存されます"></textarea>
+<div class="row"><span id="memo2Count"></span><button id="memo2Copy">コピー</button><button id="memo2Save">txtで保存</button><button id="memo2PS" class="pb">Pico Wへ保存</button><button id="memo2PL" class="pb">Pico Wから読込</button></div>
+<label class="ml" for="memo3">メモ3</label>
+<textarea id="memo3" class="mm" placeholder="ここに書くと、この端末のブラウザに自動で保存されます"></textarea>
+<div class="row"><span id="memo3Count"></span><button id="memo3Copy">コピー</button><button id="memo3Save">txtで保存</button><button id="memo3PS" class="pb">Pico Wへ保存</button><button id="memo3PL" class="pb">Pico Wから読込</button></div>
+<div class="pico">
+<h2>Pico W に暗号化して保存</h2>
+<div class="row"><input id="pUrl" placeholder="Pico Wのアドレス 例: https://192.168.1.50:8443" aria-label="Pico Wのアドレス" inputmode="url" autocomplete="off" spellcheck="false"></div>
+<div class="row"><input id="pPw" type="password" placeholder="パスワード" aria-label="パスワード" autocomplete="current-password"></div>
+<div class="row"><button id="pSave" class="go pb">3つまとめて保存</button><button id="pLoad" class="pb">3つまとめて読込</button><button id="pInfoBtn">容量を確認</button></div>
+<p id="pMsg" role="status"></p>
+<div id="pInfo" aria-live="polite"></div>
+<small>各メモのボタンで個別に、または下のボタンでまとめて保存できます。メモはひとつずつ、この端末の中で暗号化(AES-256-GCM)してから送ります。パスワードはPico Wに送らず、暗号文だけが保存されます。パスワードを5回続けて間違えると30秒〜最大1時間ロックされます(Pico WのUSBを抜き差しで解除)。パスワードを忘れると復元できません。</small>
+</div>
+</section>
+
+<section data-name="ファイル作成">
+<div class="row"><input id="fname" value="index" aria-label="ファイル名"><select id="ext" aria-label="形式"><option>txt</option><option selected>html</option><option>css</option><option>js</option><option>c</option><option>cpp</option><option>ino</option><option>py</option></select><button id="tpl">ひな形を入れる</button></div>
+<textarea id="code" aria-label="ファイルの中身" spellcheck="false" style="font-family:monospace"></textarea>
+<div class="row"><button id="fCopy">コピー</button><button id="fSave" class="go">保存</button></div>
+<small>css・js・c・cpp・ino・pyは直接保存できないため、zipにまとめて保存します。inoはArduino用に、同名のフォルダごと入ります。</small>
+</section>
+
+<section data-name="単位変換">
+<div class="row"><select id="cat" aria-label="種類"></select></div>
+<div class="row"><input id="val" type="number" value="1" aria-label="数値"><select id="from" aria-label="変換元"></select></div>
+<div id="out"></div>
+</section>
+
+<section data-name="パスワード">
+<div class="big" id="pw"></div>
+<div class="row"><label>文字数 <input id="len" type="range" min="8" max="64" value="16"></label><b id="lenv"></b></div>
+<div class="row" id="sets"></div>
+<div class="row"><button id="gen" class="go">作り直す</button><button id="pCopy">コピー</button></div>
+</section>
+
+<section data-name="世界時計"><svg id="wsvg" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="97" fill="none" stroke-width=".8"/><circle cx="100" cy="100" r="93" fill="none" stroke-width=".3"/><g id="wk"></g><text x="100" y="134" text-anchor="middle" font-size="6" letter-spacing="3" stroke="none">東京</text><line id="wh" x1="100" y1="100" x2="100" y2="58" stroke-width="3.2" stroke-linecap="round"/><line id="wm" x1="100" y1="106" x2="100" y2="34" stroke-width="2" stroke-linecap="round"/><g id="ws"><line x1="100" y1="116" x2="100" y2="22" stroke-width=".8" style="stroke:#c8553d"/><circle cx="100" cy="100" r="3" stroke="none" style="fill:#c8553d"/></g></svg><div id="clocks"></div></section>
+<section data-name="QRコード">
+<div class="row"><select id="qt" aria-label="内容の種類"></select></div>
+<div id="qf"></div>
+<div class="row"><label>誤り訂正 <select id="qe"><option value="L">L (7%)</option><option value="M" selected>M (15%)</option><option value="Q">Q (25%)</option><option value="H">H (30%)</option></select></label>
+<label>点の形 <select id="qs"><option value="sq">四角</option><option value="dot">丸</option><option value="rr">角丸</option><option value="di">ひし形</option></select></label>
+<label>三隅の目印 <select id="qp"><option value="sq">四角</option><option value="rr">角丸</option><option value="ci">丸</option></select></label></div>
+<div class="row"><label>前景色 <input type="color" id="qfg" value="#17262b"></label><label>背景色 <input type="color" id="qbg" value="#ffffff"></label>
+<label>余白 <input type="range" id="qm" min="0" max="8" value="4"></label>
+<label>保存サイズ <select id="qz"><option value="256">256px</option><option value="512" selected>512px</option><option value="1024">1024px</option></select></label></div>
+<div id="qv"></div><small id="qn"></small><p id="qw"></p>
+<div class="row"><button id="qzoom">拡大して確認</button><button id="qpng" class="go">PNGで保存</button><button id="qsvg">SVGで保存</button></div>
+</section>
+
+<section data-name="カラー">
+<div id="cs"></div>
+<div class="row"><input type="color" id="cp" aria-label="色を選ぶ"><input id="ch" maxlength="7" aria-label="HEXコード"><button id="cr">ランダム</button></div>
+<div id="csl"></div>
+<div id="cv"></div>
+<p id="cc"></p>
+<div id="cpal"></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), msg=t=>$('msg').textContent=t;
+const load=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){msg('このブラウザでは自動保存できません。')}};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);msg('コピーしました。')}catch(e){msg('コピーできません。選択してコピーしてください。')}};
+let dl=null;
+if(window.claude)claude.use('downloads').then(d=>dl=d);
+async function save(name,data){
+  try{
+    if(dl)await dl.save({filename:name,data});
+    else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click()}
+    else return msg('この画面では保存できません。コピーを使ってください。');
+    msg(name+' を保存しました。');
+  }catch(e){msg(e.code==='declined'?'保存をやめました。':'保存できませんでした。コピーを使ってください。')}
+}
+
+const secs=[...document.querySelectorAll('section')];
+const show=i=>{secs.forEach((s,j)=>{s.hidden=i!==j;$('nav').children[j].setAttribute('aria-pressed',i===j)});msg('')};
+secs.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.dataset.name;b.onclick=()=>show(i);$('nav').append(b)});
+show(0);
+
+let MAXB=40000;
+const MK=['memo','memo2','memo3'], ITER=200000, UPD=[];
+const u8len=t=>new TextEncoder().encode(t).length;
+/* 暗号化後の大きさを事前に計算する(中身は {"m":本文,"t":日時} をAES-GCM+base64した形) */
+const blobEst=t=>68+4*Math.ceil((39+u8len(JSON.stringify(t).slice(1,-1))+16)/3);
+const charsLeft=t=>{const n=[...t].length,avg=n?u8len(t)/n:3;return Math.floor(Math.max(0,MAXB-blobEst(t))*0.75/avg)};
+MK.forEach((k,i)=>{
+  const t=$(k), c=$(k+'Count');
+  const upd=()=>{
+    const n=[...t.value.replace(/\n/g,'')].length;
+    c.textContent=blobEst(t.value)>MAXB?n+'文字 / 上限超過(Picoに保存できません)':n+'文字 / Pico保存はあと約'+charsLeft(t.value).toLocaleString('ja-JP')+'文字';
+  };
+  UPD.push(upd);
+  t.value=load(k);upd();
+  t.oninput=()=>{store(k,t.value);upd()};
+  $(k+'Copy').onclick=()=>copy(t.value);
+  $(k+'Save').onclick=()=>save('memo'+(i+1)+'.txt',t.value);
+});
+
+/* ---- Pico W 連携: 端末内で暗号化 → 暗号文だけを送る ---- */
+$('pUrl').value=load('picoUrl');
+const enc=new TextEncoder(), dec=new TextDecoder();
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=u=>[...new Uint8Array(u)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const pbk=async(pw,salt)=>crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},
+  await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']),256);
+const base=()=>$('pUrl').value.trim().replace(/\/+$/,'');
+const getJson=async p=>{const r=await fetch(base()+p,{cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);return r.json()};
+
+async function seal(pw,text){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await crypto.subtle.importKey('raw',await pbk(pw,salt),'AES-GCM',false,['encrypt']);
+  const plain=enc.encode(JSON.stringify({m:text,t:new Date().toISOString()}));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);
+  return JSON.stringify({v:1,s:b64(salt),i:b64(iv),c:b64(ct)});
+}
+async function unseal(pw,text){
+  const o=JSON.parse(text);
+  const key=await crypto.subtle.importKey('raw',await pbk(pw,unb64(o.s)),'AES-GCM',false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.i)},key,unb64(o.c));
+  return JSON.parse(dec.decode(plain));
+}
+/* 使い捨ての合言葉(nonce)つきでHMAC署名して送る。パスワードも署名鍵もネットには流れない */
+async function authed(method,path,body,authBits){
+  const n=(await getJson('/nonce')).n;
+  const bh=method==='PUT'?hex(await crypto.subtle.digest('SHA-256',enc.encode(body))):'';
+  const k=await crypto.subtle.importKey('raw',authBits,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const mac=hex(await crypto.subtle.sign('HMAC',k,enc.encode(n+'\n'+method+'\n'+path+'\n'+bh)));
+  const headers={'X-Nonce':n,'X-Mac':mac};
+  if(body)headers['Content-Type']='text/plain';
+  return fetch(base()+path,{method,headers,body,cache:'no-store'});
+}
+const NAME=['メモ1','メモ2','メモ3'];
+const fmtB=n=>n>=1048576?(n/1048576).toFixed(2)+'MB':Math.round(n/1024)+'KB';
+const freeChars=free=>Math.max(0,Math.floor((free-141)*0.75/3));   // 日本語(1文字3バイト)換算
+async function picoInfo(){
+  const i=await getJson('/info');
+  MAXB=i.max;UPD.forEach(f=>f());
+  const rows=[];
+  const dev=(name,d,note)=>{
+    if(!d)return rows.push(name+': 情報なし');
+    if(d.err)return rows.push(name+': 応答がありません(配線・電源・書き込みを確認してください)');
+    const free=d.t-d.u;
+    rows.push(name+': 空き '+fmtB(free)+' / 全体 '+fmtB(d.t)+'(日本語で約'+freeChars(free).toLocaleString('ja-JP')+'文字ぶん)'+(note||''));
+  };
+  if(i.mode==='uart'){dev('保存用Pico(メモの保存先)',i.s);dev('Pico W(認証情報だけ使用)',i.w)}
+  else{dev('Pico W(メモの保存先)',i.w);rows.push('保存用の2台目Pico: 使っていません')}
+  rows.push('1つのメモの上限: 日本語で約'+Math.floor((MAXB-141)*0.75/3).toLocaleString('ja-JP')+'文字 / 英数字で約'+Math.floor((MAXB-141)*0.75).toLocaleString('ja-JP')+'文字(暗号化後 '+MAXB.toLocaleString('ja-JP')+'バイトまで)');
+  rows.push('空きは目安です。上書き保存の間は、古いデータと新しいデータの両方の場所が一時的に要ります。');
+  const box=$('pInfo');box.textContent='';
+  rows.forEach(r=>{const d=document.createElement('div');d.textContent=r;box.append(d)});
+}
+const connErr=e=>e instanceof TypeError
+  ?'Pico Wに接続できません。電源・Wi-Fi・アドレスを確認してください。HTTPSのページからHTTPには接続できないため、Pico W側のHTTPS設定も確認してください。'
+  :'失敗しました: '+e.message;
+const pm=t=>{msg(t);$('pMsg').textContent=t};
+const fmtW=sec=>sec>=60?Math.ceil(sec/60)+'分':sec+'秒';
+const authFail=async r=>{   // 401(違う)・429(ロック中)の説明文
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===429)return 'パスワードを続けて間違えたため、ロック中です。あと'+fmtW(j.wait||0)+'待ってください。(Pico WのUSBを抜き差しすると解除できます)';
+  if(j.wait)return 'パスワードが違います。続けて間違えたため、'+fmtW(j.wait)+'ロックしました。';
+  return 'パスワードが違います。'+(j.left?'あと'+j.left+'回間違えると一時ロックされます。':'');
+};
+async function picoRun(job){
+  const pw=$('pPw').value;
+  if(!window.crypto||!crypto.subtle)return pm('このページはHTTPSで開いてください(暗号化機能が使えません)。');
+  if(!/^https?:\/\/.+/.test(base()))return pm('Pico Wのアドレスを https://192.168.x.x のように入力してください。');
+  if(!pw)return pm('パスワードを入力してください。');
+  store('picoUrl',base());
+  const bs=[...document.querySelectorAll('.pb')];bs.forEach(b=>b.disabled=true);
+  try{
+    pm('Pico Wに接続中…');
+    await job(pw);
+    try{await picoInfo()}catch(e){}
+  }catch(e){
+    console.error(e);
+    pm(connErr(e));
+  }finally{bs.forEach(b=>b.disabled=false)}
+}
+async function picoSaveSlots(pw,idx){
+  let st=await getJson('/status');
+  if(!st.reg){
+    if(pw.length<8)return pm('初回登録のパスワードは8文字以上にしてください。');
+    if(!confirm('このPico Wにはまだパスワードが登録されていません。\n今入力したパスワードで登録しますか?'))return pm('やめました。');
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const r=await fetch(base()+'/setup',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({salt:b64(salt),key:hex(await pbk(pw,salt))})});
+    if(!r.ok)throw new Error('登録できませんでした('+r.status+')');
+    st={reg:true,salt:b64(salt)};
+  }
+  const auth=await pbk(pw,unb64(st.salt)), res=[];
+  for(const i of idx){
+    const blob=await seal(pw,$(MK[i]).value);
+    if(blob.length>MAXB){res.push(NAME[i]+': 大きすぎます('+blob.length+'バイト、上限'+MAXB+')');continue}
+    const r=await authed('PUT','/data/'+(i+1),blob,auth);
+    if(r.status===401||r.status===429)return pm(await authFail(r));
+    res.push(NAME[i]+(r.ok?': 保存しました':': 失敗('+r.status+')'));
+  }
+  pm(res.join(' / ')+'  ('+new Date().toLocaleTimeString('ja-JP')+')');
+}
+async function picoLoadSlots(pw,idx){
+  const st=await getJson('/status');
+  if(!st.reg)return pm('このPico Wにはまだ何も保存されていません。');
+  const auth=await pbk(pw,unb64(st.salt)), got=[];
+  for(const i of idx){
+    const r=await authed('GET','/data/'+(i+1),'',auth);
+    if(r.status===401||r.status===429)return pm(await authFail(r));
+    if(r.status===404){got.push([i,null]);continue}
+    if(!r.ok)throw new Error('読み込めませんでした('+r.status+')');
+    try{got.push([i,await unseal(pw,await r.text())])}catch(e){got.push([i,'bad'])}
+  }
+  const ov=got.filter(([i,d])=>d&&d!=='bad'&&$(MK[i]).value&&$(MK[i]).value!==d.m).map(([i])=>NAME[i]);
+  if(ov.length&&!confirm(ov.join('・')+' の今の内容を、Pico Wの内容で置き換えますか?'))return pm('やめました。');
+  const res=[];
+  for(const [i,d] of got){
+    if(d==='bad')res.push(NAME[i]+': 復号できません(パスワード違い?)');
+    else if(!d)res.push(NAME[i]+': 未保存');
+    else{$(MK[i]).value=d.m;$(MK[i]).dispatchEvent(new Event('input'));res.push(NAME[i]+': 読み込みました(保存 '+new Date(d.t).toLocaleString('ja-JP')+')')}
+  }
+  pm(res.join(' / '));
+}
+MK.forEach((k,i)=>{
+  $(k+'PS').onclick=()=>picoRun(pw=>picoSaveSlots(pw,[i]));
+  $(k+'PL').onclick=()=>picoRun(pw=>picoLoadSlots(pw,[i]));
+});
+$('pInfoBtn').onclick=async()=>{
+  if(!/^https?:\/\/.+/.test(base()))return pm('Pico Wのアドレスを https://192.168.x.x のように入力してください。');
+  store('picoUrl',base());$('pInfoBtn').disabled=true;pm('Pico Wに確認中…');
+  try{await picoInfo();pm('容量を確認しました。')}catch(e){console.error(e);pm(connErr(e))}
+  finally{$('pInfoBtn').disabled=false}
+};
+$('pSave').onclick=()=>picoRun(pw=>picoSaveSlots(pw,[0,1,2]));
+$('pLoad').onclick=()=>picoRun(pw=>picoLoadSlots(pw,[0,1,2]));
+
+const T={txt:'',html:'<!doctype html>\n<html lang="ja">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>タイトル</title>\n</head>\n<body>\n  <h1>こんにちは</h1>\n</body>\n</html>\n',css:'* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  font-family: sans-serif;\n  line-height: 1.6;\n}\n',js:"document.addEventListener('DOMContentLoaded', () => {\n  console.log('こんにちは');\n});\n"};
+Object.assign(T,{
+c:`#include <stdio.h>
+
+int main(void) {
+    printf("Hello, world!\\n");
+    return 0;
+}
+`,
+cpp:`#include <iostream>
+
+int main() {
+    std::cout << "Hello, world!" << std::endl;
+    return 0;
+}
+`,
+ino:`void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(1000);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(1000);
+}
+`,
+py:`def main():
+    print("Hello, world!")
+
+
+if __name__ == "__main__":
+    main()
+`});
+$('code').value=load('code');
+$('code').oninput=()=>store('code',$('code').value);
+$('tpl').onclick=()=>{const c=$('code');if(c.value&&c.value!==T[$('ext').value]&&$('tpl').dataset.ok!=='1'){$('tpl').dataset.ok='1';return msg('中身が上書きされます。もう一度押すと入れます。')}$('tpl').dataset.ok='';c.value=T[$('ext').value];store('code',c.value);msg('')};
+$('fCopy').onclick=()=>copy($('code').value);
+$('fSave').onclick=async()=>{
+  const ext=$('ext').value,base=$('fname').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'file',name=base+'.'+ext,text=$('code').value;
+  if(!text)return msg('中身を入力してください。');
+  if(window.claude&&['css','js','c','cpp','ino','py'].includes(ext)){
+    if(!window.JSZip)return msg('zipを作れません。コピーを使ってください。');
+    const z=new JSZip();z.file(ext==='ino'?base+'/'+name:name,text);return save(base+'.zip',await z.generateAsync({type:'blob'}));
+  }
+  save(name,text);
+};
+
+const U={'長さ':{mm:.001,cm:.01,m:1,km:1000,インチ:.0254,フィート:.3048,マイル:1609.344},'重さ':{g:.001,kg:1,t:1000,オンス:.028349523,ポンド:.45359237},'面積':{'㎡':1,坪:400/121,'畳(1.62㎡)':1.62,ha:10000,'k㎡':1e6},'容量':{ml:.001,L:1,'小さじ':.005,'大さじ':.015,'カップ(200ml)':.2,合:.18039},'データ':{KB:1024,MB:1048576,GB:1073741824,TB:1099511627776},'温度':{'℃':1,'℉':1,K:1}};
+const fill=(el,a)=>el.replaceChildren(...a.map(x=>new Option(x)));
+function conv(){
+  const c=$('cat').value,f=$('from').value,v=parseFloat($('val').value);
+  $('out').replaceChildren(...Object.keys(U[c]).filter(k=>k!==f).map(k=>{
+    let r=v*U[c][f]/U[c][k];
+    if(c==='温度'){const C=f==='℉'?(v-32)/1.8:f==='K'?v-273.15:v;r=k==='℉'?C*1.8+32:k==='K'?C+273.15:C}
+    const d=document.createElement('div');d.className='clock';
+    const a=document.createElement('span'),b=document.createElement('b');a.textContent=k;b.textContent=isNaN(r)?'-':Number(r.toPrecision(8)).toLocaleString('ja-JP',{maximumFractionDigits:8});
+    d.append(a,b);return d}));
+}
+fill($('cat'),Object.keys(U));
+$('cat').onchange=()=>{fill($('from'),Object.keys(U[$('cat').value]));conv()};
+$('from').onchange=$('val').oninput=conv;$('cat').onchange();
+
+const S={'大文字':'ABCDEFGHJKLMNPQRSTUVWXYZ','小文字':'abcdefghijkmnopqrstuvwxyz','数字':'23456789','記号':'!@#$%&*-_=+?'};
+for(const k in S){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.value=S[k];i.onchange=gen;l.append(i,' '+k);$('sets').append(l)}
+function rand(n){const a=new Uint32Array(1),m=4294967296-4294967296%n;do crypto.getRandomValues(a);while(a[0]>=m);return a[0]%n}
+function gen(){
+  const sets=[...$('sets').querySelectorAll(':checked')].map(i=>i.value),n=+$('len').value;$('lenv').textContent=n;
+  if(!sets.length){$('pw').textContent='';return msg('文字の種類を1つ以上選んでください。')}
+  const all=sets.join(''),p=sets.map(s=>s[rand(s.length)]);
+  while(p.length<n)p.push(all[rand(all.length)]);
+  for(let i=p.length-1;i>0;i--){const j=rand(i+1);[p[i],p[j]]=[p[j],p[i]]}
+  $('pw').textContent=p.join('');msg('');
+}
+$('len').oninput=$('gen').onclick=gen;gen();msg('');
+$('pCopy').onclick=()=>copy($('pw').textContent);
+
+const Z=[['東京','Asia/Tokyo'],['ソウル','Asia/Seoul'],['北京','Asia/Shanghai'],['バンコク','Asia/Bangkok'],['ドバイ','Asia/Dubai'],['パリ','Europe/Paris'],['ロンドン','Europe/London'],['ニューヨーク','America/New_York'],['ロサンゼルス','America/Los_Angeles'],['ホノルル','Pacific/Honolulu'],['シドニー','Australia/Sydney']];
+function tick(){const now=new Date();$('clocks').innerHTML=Z.map(([n,z])=>`<div class="clock"><span>${n}<br><small>${now.toLocaleDateString('ja-JP',{timeZone:z,month:'long',day:'numeric',weekday:'short'})}</small></span><span class="big">${now.toLocaleTimeString('ja-JP',{timeZone:z})}</span></div>`).join('')}
+tick();setInterval(tick,1000);
+(()=>{
+  let d='';
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,big=i%5===0,r1=big?80:85,r2=90;
+    d+=`<line x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+r2*Math.sin(a)}" y2="${100-r2*Math.cos(a)}" stroke-width="${big?1.6:.5}"/>`}
+  $('wk').innerHTML=d;
+  const hh=$('wh'),hm=$('wm'),hs=$('ws'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,sec=document.querySelector('section[data-name="世界時計"]');
+  function frame(){
+    if(!sec.hidden){
+      const t=(Date.now()+32400000)%86400000,s=still?Math.floor(t/1000)%60:(t/1000)%60;
+      hh.setAttribute('transform',`rotate(${(t/3600000)%12*30} 100 100)`);
+      hm.setAttribute('transform',`rotate(${(t/60000)%60*6} 100 100)`);
+      hs.setAttribute('transform',`rotate(${s*6} 100 100)`);
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* 色の計算 */
+const hex2rgb=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(x=>x+x).join('');return/^[0-9a-f]{6}$/i.test(h)?[0,2,4].map(i=>parseInt(h.substr(i,2),16)):null};
+const rgb2hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+function rgb2hsl([r,g,b]){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2,s=d?d/(1-Math.abs(2*l-1)):0;let h=0;if(d){h=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,s*100,l*100]}
+function hsl2rgb([h,s,l]){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[f(0),f(8),f(4)].map(v=>Math.round(v*255))}
+const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+
+/* QRコード */
+if(window.qrcode)qrcode.stringToBytes=s=>[...new TextEncoder().encode(s)];
+const QT={'テキスト・URL':[['text','内容','area']],'Wi-Fi':[['ssid','ネットワーク名'],['pass','パスワード'],['enc','暗号化','sel',['WPA','WEP','nopass']]],'メール':[['to','宛先'],['sub','件名'],['body','本文','area']],'電話':[['tel','電話番号']]};
+fill($('qt'),Object.keys(QT));
+function qFields(){
+  $('qf').replaceChildren(...QT[$('qt').value].map(([k,l,t,o])=>{
+    const L=document.createElement('label');L.append(l);
+    const e=document.createElement(t==='area'?'textarea':t==='sel'?'select':'input');
+    if(t==='sel')o.forEach(x=>e.add(new Option(x==='nopass'?'なし':x,x)));
+    e.id='qf_'+k;e.className='wide';e.oninput=qDraw;L.append(e);return L}));
+  qDraw();
+}
+const g=k=>($('qf_'+k)||{}).value||'';
+function qContent(){
+  const t=$('qt').value;
+  if(t==='Wi-Fi'){if(!g('ssid'))return '';const e=s=>s.replace(/([\\;,:"])/g,'\\$1'),n=g('enc');return 'WIFI:T:'+n+';S:'+e(g('ssid'))+';'+(n==='nopass'?'':'P:'+e(g('pass'))+';')+';'}
+  if(t==='メール'){if(!g('to'))return '';const p=[];if(g('sub'))p.push('subject='+encodeURIComponent(g('sub')));if(g('body'))p.push('body='+encodeURIComponent(g('body')));return 'mailto:'+g('to')+(p.length?'?'+p.join('&'):'')}
+  if(t==='電話')return g('tel')?'tel:'+g('tel'):'';
+  return g('text');
+}
+const sq=(x,y,w)=>`M${x} ${y}h${w}v${w}h-${w}z`;
+const rr=(x,y,w,r)=>{const i=w-2*r;return `M${x+r} ${y}h${i}a${r} ${r} 0 0 1 ${r} ${r}v${i}a${r} ${r} 0 0 1 -${r} ${r}h-${i}a${r} ${r} 0 0 1 -${r} -${r}v-${i}a${r} ${r} 0 0 1 ${r} -${r}z`};
+const ci=(cx,cy,r)=>`M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0z`;
+const di=(x,y)=>`M${x+.5} ${y}L${x+1} ${y+.5}L${x+.5} ${y+1}L${x} ${y+.5}z`;
+function qrSvg(q,px){
+  const n=q.getModuleCount(),m=+$('qm').value,t=n+2*m,fg=$('qfg').value,bg=$('qbg').value,s=$('qs').value,ps=$('qp').value;
+  const fin=(r,c)=>(r<7&&c<7)||(r<7&&c>=n-7)||(r>=n-7&&c<7);
+  const shape=(x,y)=>s==='dot'?ci(x+.5,y+.5,.42):s==='rr'?rr(x,y,1,.3):s==='di'?di(x,y):sq(x,y,1);
+  let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c)&&!fin(r,c))d+=shape(c+m,r+m);
+  const F=(x,y)=>{let a,b,c;
+    if(ps==='sq'){a=sq(x,y,7);b=sq(x+1,y+1,5);c=sq(x+2,y+2,3)}
+    else if(ps==='rr'){a=rr(x,y,7,2);b=rr(x+1,y+1,5,1.4);c=rr(x+2,y+2,3,.9)}
+    else{a=ci(x+3.5,y+3.5,3.5);b=ci(x+3.5,y+3.5,2.5);c=ci(x+3.5,y+3.5,1.5)}
+    return `<path d="${a}" fill="${fg}"/><path d="${b}" fill="${bg}"/><path d="${c}" fill="${fg}"/>`};
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" width="${px}" height="${px}"><rect width="${t}" height="${t}" fill="${bg}"/><path d="${d}" fill="${fg}"/>${F(m,m)}${F(m+n-7,m)}${F(m,m+n-7)}</svg>`;
+}
+let qSvg='';
+function qDraw(){
+  const c=qContent(),w=$('qw');qSvg='';
+  $('qv').style.opacity=c?'':'.55';$('qn').textContent=c?'':'サンプル表示です。内容を入力すると、あなたのQRコードに変わります。';
+  let q;
+  try{q=qrcode(0,$('qe').value);q.addData(c||'https://example.com');q.make()}catch(e){$('qv').replaceChildren();w.textContent='内容が長すぎます。誤り訂正を下げるか、文字数を減らしてください。';return}
+  const sv=qrSvg(q,320);$('qv').innerHTML=sv;if(c)qSvg=sv;
+  const a=hex2rgb($('qfg').value),b=hex2rgb($('qbg').value);
+  w.textContent=lum(a)>lum(b)?'前景色が背景より明るいと、読み取れない端末があります。':ratio(a,b)<3?'色の差が小さいと読み取りにくくなります。':'';
+}
+['qe','qs','qp','qfg','qbg','qm'].forEach(id=>$(id).oninput=qDraw);
+$('qt').onchange=qFields;qFields();
+$('qzoom').onclick=()=>{const z=$('qv').classList.toggle('zoom');$('qzoom').textContent=z?'縮小する':'拡大して確認'};
+$('qsvg').onclick=()=>{if(!qSvg)return msg('先に内容を入力してください。');save('qrcode.svg',qSvg.replace('width="320" height="320"','width="'+$('qz').value+'" height="'+$('qz').value+'"'))};
+$('qpng').onclick=()=>{
+  if(!qSvg)return msg('先に内容を入力してください。');
+  const px=+$('qz').value,svg=qSvg.replace('width="320" height="320"',`width="${px}" height="${px}"`),img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=px;c.getContext('2d').drawImage(img,0,0,px,px);c.toBlob(b=>b?save('qrcode.png',b):msg('PNGを作れませんでした。SVGを使ってください。'),'image/png')};
+  img.onerror=()=>msg('PNGを作れませんでした。SVGを使ってください。');
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+};
+
+/* カラー */
+let rgb=[11,110,105];
+const SL=[['R',255],['G',255],['B',255],['H',360],['S',100],['L',100]];
+SL.forEach(([n,hi],i)=>{
+  const l=document.createElement('label'),s=document.createElement('span'),r=document.createElement('input'),o=document.createElement('output');
+  l.className='sl';s.textContent=n;r.type='range';r.min=0;r.max=hi;r.id='sl'+i;r.setAttribute('aria-label',n);o.id='so'+i;
+  r.oninput=()=>{const v=[0,1,2,3,4,5].map(k=>+$('sl'+k).value);i<3?setC(v.slice(0,3),'rgb'):setC(hsl2rgb(v.slice(3)),'hsl')};
+  l.append(s,r,o);$('csl').append(l);
+});
+function setC(c,src){rgb=c.map(v=>Math.max(0,Math.min(255,Math.round(v))));paint(src)}
+function paint(src){
+  const hex=rgb2hex(rgb),hsl=rgb2hsl(rgb),vals=[...rgb,...hsl.map(Math.round)];
+  $('cp').value=hex;if(src!=='hex')$('ch').value=hex.toUpperCase();
+  vals.forEach((v,i)=>{if(!((src==='rgb'&&i<3)||(src==='hsl'&&i>2)))$('sl'+i).value=v;$('so'+i).textContent=$('sl'+i).value});
+  const white=[255,255,255],black=[0,0,0],cw=ratio(rgb,white),cb=ratio(rgb,black);
+  const sw=$('cs');sw.style.background=hex;sw.style.color=cw>=cb?'#fff':'#000';sw.textContent='Aa 文字サンプル';
+  const [h,s,l]=hsl.map(Math.round),M=Math.max(...rgb)/255,mn=Math.min(...rgb)/255,k=1-M;
+  const cm=k===1?[0,0,0]:rgb.map(v=>Math.round((1-v/255-k)/(1-k)*100));
+  const rows=[['HEX',hex.toUpperCase()],['RGB',`rgb(${rgb.join(', ')})`],['HSL',`hsl(${h}, ${s}%, ${l}%)`],['HSV',`hsv(${h}, ${M?Math.round((M-mn)/M*100):0}%, ${Math.round(M*100)}%)`],['CMYK',`cmyk(${cm.join('%, ')}%, ${Math.round(k*100)}%)`]];
+  $('cv').replaceChildren(...rows.map(([a,t])=>{
+    const d=document.createElement('div'),x=document.createElement('span'),cd=document.createElement('code'),b=document.createElement('button');
+    d.className='clock';x.textContent=a+'  ';cd.textContent=t;x.append(cd);b.textContent='コピー';b.onclick=()=>copy(t);d.append(x,b);return d}));
+  const jd=v=>v>=7?'AAA':v>=4.5?'AA':v>=3?'大きい文字のみAA':'基準未満';
+  $('cc').textContent=`白文字との対比 ${cw.toFixed(1)}:1（${jd(cw)}） / 黒文字との対比 ${cb.toFixed(1)}:1（${jd(cb)}）`;
+  const G=[['明るさ違い',[94,82,70,58,46,34,22,12].map(x=>[hsl[0],hsl[1],x])],['補色',[0,180].map(d=>[hsl[0]+d,hsl[1],hsl[2]])],['類似色',[-30,0,30].map(d=>[hsl[0]+d,hsl[1],hsl[2]])],['トライアド',[0,120,240].map(d=>[hsl[0]+d,hsl[1],hsl[2]])],['テトラド',[0,90,180,270].map(d=>[hsl[0]+d,hsl[1],hsl[2]])]];
+  $('cpal').replaceChildren(...G.flatMap(([t,a])=>{
+    const p=document.createElement('p'),d=document.createElement('div');p.textContent=t;p.style.margin='12px 0 4px';d.className='pal';
+    a.forEach(x=>{const c=hsl2rgb(x),b=document.createElement('button');b.style.background=rgb2hex(c);b.style.color=ratio(c,white)>=ratio(c,black)?'#fff':'#000';b.textContent=rgb2hex(c).toUpperCase();b.onclick=()=>setC(c);d.append(b)});
+    return[p,d]}));
+}
+$('cp').oninput=()=>setC(hex2rgb($('cp').value));
+$('ch').oninput=()=>{const c=hex2rgb($('ch').value.trim());if(c)setC(c,'hex')};
+$('cr').onclick=()=>setC(hsl2rgb([Math.random()*360,40+Math.random()*50,30+Math.random()*40]));
+setC(rgb);
+</script></body></html>
